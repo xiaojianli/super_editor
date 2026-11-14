@@ -220,8 +220,12 @@ class Editor implements RequestDispatcher {
               ..add(_transaction!);
         }
       }
-
-      _future.clear();
+      for (var command in _transaction!.commands) {
+        if (command is InsertTextCommand) {
+          _future.clear();
+          break;
+        }
+      }
     }
 
     // Now that an atomic set of changes have completed, let the reactions followup
