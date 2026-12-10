@@ -123,6 +123,13 @@ class AndroidTextFieldDragHandleSelectionStrategy {
         // a concept of "words". Select the whole node.
         _select(_lastSelection!.expandTo(nearestPosition));
       }
+      
+      _lastFocalPosition = nearestPosition;
+      return;
+    }
+
+    if (_lastFocalPosition!.nodePosition is! TextNodePosition) {
+      _lastFocalPosition = nearestPosition;
       return;
     }
 

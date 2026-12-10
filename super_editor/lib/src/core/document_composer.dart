@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:super_editor/src/core/document.dart';
 import 'package:super_editor/src/infrastructure/_logging.dart';
 import 'package:super_editor/src/infrastructure/pausable_value_notifier.dart';
+import 'package:super_editor/super_editor.dart';
 
 import '../default_editor/document_ime/document_input_ime.dart';
 import 'document_selection.dart';
@@ -372,6 +373,28 @@ class ChangeSelectionCommand extends EditCommand {
       return;
     }
 
+    // try to find some issue to fix
+    if (newSelection != null) {
+      final document = context.find<MutableDocument>(Editor.documentKey);
+      if (document.getNodeById(newSelection!.base.nodeId) == null) {
+        throw Exception("ChangeSelectionCommand new selection base node not found!");
+      }
+      if (document.getNodeById(newSelection!.extent.nodeId) == null) {
+        throw Exception("ChangeSelectionCommand new selection base node not found!");
+      }
+
+      DocumentComponent? component;
+      try {
+        final layout = context.find<DocumentLayoutEditable>(Editor.layoutKey);
+        component = layout.documentLayout.getComponentByNodeId(newSelection!.extent.nodeId);
+      } catch(_) {
+      }
+
+      if (component != null && component is BoxComponent && newSelection!.extent.nodePosition is! UpstreamDownstreamNodePosition) {
+        throw Exception("ChangeSelectionCommand component is BoxComponent, but node position is not UpstreamDownstreamNodePosition");
+      }
+    }
+
     composer.setSelectionWithReason(newSelection, reason);
 
     executor.logChanges([
@@ -536,6 +559,15 @@ class ChangeComposingRegionCommand extends EditCommand {
 
   @override
   void execute(EditContext context, CommandExecutor executor) {
+    if (composingRegion != null) {
+      final document = context.find<MutableDocument>(Editor.documentKey);
+      if (document.getNodeById(composingRegion!.start.nodeId) == null) {
+        throw Exception("ChangeComposingRegionCommand new composingRegion start node not found");
+      }
+      if (document.getNodeById(composingRegion!.end.nodeId) == null) {
+        throw Exception("ChangeComposingRegionCommand new composingRegion end node not found");
+      }
+    }
     final composer = context.find<MutableDocumentComposer>(Editor.composerKey);
     final initialComposingRegion = composer.composingRegion.value;
 

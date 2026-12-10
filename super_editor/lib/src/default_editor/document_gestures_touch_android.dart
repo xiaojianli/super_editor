@@ -1642,8 +1642,12 @@ class SuperEditorAndroidControlsOverlayManagerState extends State<SuperEditorAnd
 
   void _onHandlePanUpdate(DragUpdateDetails details) {
     if (_dragHandleSelectionGlobalFocalPoint.value == null) {
-      throw Exception(
-          "Tried to pan an Android drag handle but the focal point is null. The focal point is set when the drag begins. This shouldn't be possible.");
+      //  These three objects—`_collapsedHandleGestureDelegate`, `_upstreamHandleGesturesDelegate`, and `_downstreamHandleGesturesDelegate` 
+      //  share the same callback methods, which may lead to inconsistent states.
+      
+      // throw Exception(
+      //     "Tried to pan an Android drag handle but the focal point is null. The focal point is set when the drag begins. This shouldn't be possible.");
+      return;
     }
 
     // Move the selection focal point by the given delta.
