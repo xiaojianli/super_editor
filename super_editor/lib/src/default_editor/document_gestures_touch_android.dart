@@ -607,6 +607,8 @@ class _AndroidDocumentTouchInteractorState extends State<AndroidDocumentTouchInt
     widget.dragHandleAutoScroller.value!.dispose();
     widget.dragHandleAutoScroller.value = null;
 
+    _tapDownLongPressTimer?.cancel();
+
     super.dispose();
   }
 

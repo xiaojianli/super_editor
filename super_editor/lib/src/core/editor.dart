@@ -64,6 +64,9 @@ class Editor implements RequestDispatcher {
         _changeListeners = listeners ?? [] {
     context = EditContext(editables);
     _commandExecutor = _DocumentEditorCommandExecutor(context);
+
+    MutableDocument document = context.find<MutableDocument>(documentKey);
+    document.attachEditContext(context);
   }
 
   void dispose() {
@@ -1125,6 +1128,12 @@ class MutableDocument with Iterable<DocumentNode> implements Document, Editable 
     _listeners.clear();
   }
 
+  void attachEditContext(EditContext context) {
+    editContext = context;
+  }
+
+  EditContext? editContext;
+
   late final List<DocumentNode> _latestNodesSnapshot;
   bool _didReset = false;
 
@@ -1274,8 +1283,9 @@ class MutableDocument with Iterable<DocumentNode> implements Document, Editable 
   /// Deletes the node at the given [index].
   void deleteNodeAt(int index) {
     if (index >= 0 && index < _nodes.length) {
-      _nodes.removeAt(index);
+      var deletedNode = _nodes.removeAt(index);
       _refreshNodeIdCaches();
+      _resolveSelection(deletedNode);
     } else {
       editorDocLog.warning('Could not delete node. Index out of range: $index');
     }
@@ -1290,8 +1300,9 @@ class MutableDocument with Iterable<DocumentNode> implements Document, Editable 
       return false;
     }
 
-    _nodes.removeAt(index);
+    var deletedNode =_nodes.removeAt(index);
     _refreshNodeIdCaches();
+    _resolveSelection(deletedNode);
 
     return isRemoved;
   }
@@ -1300,6 +1311,8 @@ class MutableDocument with Iterable<DocumentNode> implements Document, Editable 
   void clear() {
     _nodes.clear();
     _refreshNodeIdCaches();
+
+    _clearSelection();
   }
 
   /// Moves a [DocumentNode] matching the given [nodeId] from its current index
@@ -1327,9 +1340,10 @@ class MutableDocument with Iterable<DocumentNode> implements Document, Editable 
     final index = _nodes.indexOf(oldNode);
 
     if (index >= 0) {
-      _nodes.removeAt(index);
+      var deletedNode =_nodes.removeAt(index);
       _nodes.insert(index, newNode);
       _refreshNodeIdCaches();
+      _resolveSelection(deletedNode, newNode: newNode);
     } else {
       throw Exception('Could not find oldNode: ${oldNode.id}');
     }
@@ -1345,14 +1359,48 @@ class MutableDocument with Iterable<DocumentNode> implements Document, Editable 
     final index = getNodeIndexById(nodeId);
 
     if (index >= 0) {
-      _nodes.removeAt(index);
+      var deletedNode =_nodes.removeAt(index);
       _nodes.insert(index, newNode);
       _refreshNodeIdCaches();
+      _resolveSelection(deletedNode, newNode: newNode);
     } else {
       throw Exception('Could not find node with ID: $nodeId');
     }
   }
 
+  void _resolveSelection(DocumentNode deletedNode, { DocumentNode? newNode }) {
+    var context = editContext;
+    if (context == null) {
+      return;
+    }
+    
+    if (newNode != null && deletedNode.id == newNode.id) {
+      editorDocLog.info('resolve selection, newNode id == deleteNode id, RETURN');
+      return;
+    }
+
+    editorDocLog.info('resolve selection after delete document node');
+    MutableDocumentComposer composer = context.find<MutableDocumentComposer>(Editor.composerKey);
+    var selection = composer.selection;
+    if (selection == null) {
+      return;
+    }
+    if (selection.base.nodeId == deletedNode.id || selection.extent.nodeId == deletedNode.id) {
+      composer.clearSelection();
+      composer.setComposingRegion(null);
+    }
+  }
+
+  void _clearSelection() {
+    var context = editContext;
+    if (context == null) {
+      return;
+    }
+    MutableDocumentComposer composer = context.find<MutableDocumentComposer>(Editor.composerKey);
+    composer.clearSelection();
+    composer.setComposingRegion(null);
+  }
+  
   /// Returns [true] if the content of the [other] [Document] is equivalent
   /// to the content of this [Document].
   ///
