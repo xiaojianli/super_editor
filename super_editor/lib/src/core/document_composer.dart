@@ -111,6 +111,14 @@ class MutableDocumentComposer extends DocumentComposer implements Editable {
   bool _didChangeSelectionDuringTransaction = false;
   bool _didReset = false;
 
+
+  void attachEditContext(EditContext context) {
+    editContext = context;
+  }
+
+  EditContext? editContext;
+
+
   /// Sets the current [selection] for a [Document].
   ///
   /// [reason] represents what caused the selection change to happen.
@@ -123,6 +131,27 @@ class MutableDocumentComposer extends DocumentComposer implements Editable {
       selection: newSelection,
       reason: reason,
     );
+
+    var composingRegion = _composingRegion.value;
+    if (composingRegion != null) {
+      if (newSelection == null) {
+        editorDocLog.info('new selection is null, set composingRegion to null');
+        _composingRegion.value = null;
+      } else  {
+        var context = editContext;
+        if (context != null) {
+          MutableDocument document = context.find<MutableDocument>(Editor.documentKey);
+          var nodeIdList = document.getNodesInContentOrder(newSelection).map((documentNode) {
+            return documentNode.id;
+          }).toList();
+
+          if (!nodeIdList.contains(composingRegion.start.nodeId) || !nodeIdList.contains(composingRegion.end.nodeId)) {
+            editorDocLog.info('new selection not contain composingRegion, set to null');
+            _composingRegion.value = null;
+          }
+        }
+      }
+    }
 
     // Updates the selection, so both _latestSelectionChange and selectionNotifier are in sync.
     _selectionNotifier.value = newSelection;

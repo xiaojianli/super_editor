@@ -67,6 +67,9 @@ class Editor implements RequestDispatcher {
 
     MutableDocument document = context.find<MutableDocument>(documentKey);
     document.attachEditContext(context);
+
+    MutableDocumentComposer composer = context.find<MutableDocumentComposer>(composerKey);
+    composer.attachEditContext(context);
   }
 
   void dispose() {
@@ -1387,7 +1390,6 @@ class MutableDocument with Iterable<DocumentNode> implements Document, Editable 
     }
     if (selection.base.nodeId == deletedNode.id || selection.extent.nodeId == deletedNode.id) {
       composer.clearSelection();
-      composer.setComposingRegion(null);
     }
   }
 
