@@ -1230,7 +1230,12 @@ class _AndroidDocumentTouchInteractorState extends State<AndroidDocumentTouchInt
     _controlsController!
       ..blinkCaret()
       ..hideMagnifier();
-    if (!widget.selection.value!.isCollapsed) {
+      
+    var selection = widget.selection.value;
+    if (selection == null) {
+      return;
+    }
+    if (!selection.isCollapsed) {
       _controlsController!
         ..showExpandedHandles()
         ..showToolbar();
