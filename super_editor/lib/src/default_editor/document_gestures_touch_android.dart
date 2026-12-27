@@ -1648,7 +1648,7 @@ class SuperEditorAndroidControlsOverlayManagerState extends State<SuperEditorAnd
   }
 
   void _onHandlePanUpdate(DragUpdateDetails details) {
-    if (_dragHandleSelectionGlobalFocalPoint.value == null) {
+    if (_dragHandleSelectionGlobalFocalPoint.value == null || _dragHandleSelectionStrategy == null) {
       //  These three objects—`_collapsedHandleGestureDelegate`, `_upstreamHandleGesturesDelegate`, and `_downstreamHandleGesturesDelegate` 
       //  share the same callback methods, which may lead to inconsistent states.
       

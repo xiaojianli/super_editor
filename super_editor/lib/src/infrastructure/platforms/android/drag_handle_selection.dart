@@ -71,10 +71,12 @@ class AndroidTextFieldDragHandleSelectionStrategy {
     _lastSelection = initialSelection;
 
     if (handleType == HandleType.collapsed && !_lastSelection!.isCollapsed) {
-      throw Exception("Tried to drag a collapsed Android handle but the selection is expanded.");
+      // throw Exception("Tried to drag a collapsed Android handle but the selection is expanded.");
+      return;
     }
     if (handleType != HandleType.collapsed && _lastSelection!.isCollapsed) {
-      throw Exception("Tried to drag an expanded Android handle but the selection is collapsed.");
+      // throw Exception("Tried to drag an expanded Android handle but the selection is collapsed.");
+      return;
     }
     _dragHandleType = handleType;
 

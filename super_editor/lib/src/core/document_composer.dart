@@ -131,6 +131,8 @@ class MutableDocumentComposer extends DocumentComposer implements Editable {
       selection: newSelection,
       reason: reason,
     );
+        
+    var context = editContext;
 
     var composingRegion = _composingRegion.value;
     if (composingRegion != null) {
@@ -138,7 +140,6 @@ class MutableDocumentComposer extends DocumentComposer implements Editable {
         editorDocLog.info('new selection is null, set composingRegion to null');
         _composingRegion.value = null;
       } else  {
-        var context = editContext;
         if (context != null) {
           MutableDocument document = context.find<MutableDocument>(Editor.documentKey);
           var nodeIdList = document.getNodesInContentOrder(newSelection).map((documentNode) {
@@ -153,6 +154,26 @@ class MutableDocumentComposer extends DocumentComposer implements Editable {
       }
     }
 
+    if (newSelection != null && context != null) {
+      MutableDocument document = context.find<MutableDocument>(Editor.documentKey);
+      var baseNode = document.getNodeById(newSelection.base.nodeId);
+      var baseNodePosition = newSelection.base.nodePosition;
+      if (baseNode is TextNode && baseNodePosition is TextNodePosition) {
+        if (baseNodePosition.offset > baseNode.text.toPlainText().length) {
+          newSelection = newSelection.copyWith(base: DocumentPosition(nodeId: baseNode.id, 
+            nodePosition: baseNodePosition.copyWith(offset: baseNode.text.toPlainText().length)));
+        }
+      }
+
+      var extentNode = document.getNodeById(newSelection.extent.nodeId);
+      var extentNodePosition = newSelection.extent.nodePosition;
+      if (extentNode is TextNode && extentNodePosition is TextNodePosition) {
+        if (extentNodePosition.offset > extentNode.text.toPlainText().length) {
+          newSelection = newSelection.copyWith(extent: DocumentPosition(nodeId: extentNode.id, 
+            nodePosition: extentNodePosition.copyWith(offset: extentNode.text.toPlainText().length)));
+        }
+      }
+    }
     // Updates the selection, so both _latestSelectionChange and selectionNotifier are in sync.
     _selectionNotifier.value = newSelection;
   }
@@ -409,7 +430,7 @@ class ChangeSelectionCommand extends EditCommand {
         throw Exception("ChangeSelectionCommand new selection base node not found!");
       }
       if (document.getNodeById(newSelection!.extent.nodeId) == null) {
-        throw Exception("ChangeSelectionCommand new selection base node not found!");
+        throw Exception("ChangeSelectionCommand new selection extent node not found!");
       }
 
       DocumentComponent? component;
